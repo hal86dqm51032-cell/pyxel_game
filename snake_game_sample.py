@@ -22,9 +22,33 @@ food = (5, 5)
 # ゲーム状態
 game_over = False
 
+game_clear = False
+# スコア
+score = 0
+
 # 移動のスピード調整用
 last_move_time = time.time()
 
+# 時間制限
+start_time = time.time()
+TIME_LIMIT = 30
+rest_time = TIME_LIMIT
+def reset():
+    global snake,dx,dy,food,game_over,game_clear,score,start_time,rest_time
+    # スネークの初期状態（マス単位で管理）
+    snake = [(10, 7), (9, 7), (8, 7)]  # (x, y) のタプルのリスト
+    dx = 1  # 移動方向（x）
+    dy = 0  # 移動方向（y）
+
+    # エサ
+    food = (5, 5)
+
+    game_over = False
+    game_clear = False
+
+    score = 0
+    start_time = time.time()
+    rest_time = TIME_LIMIT
 def place_food():
     """スネークの体と重ならないランダムな位置にエサを置く"""
     global food
@@ -35,24 +59,51 @@ def place_food():
             food = (x, y)
             break
 
+def gameover(new_x,new_y):
+    if new_x < 0 or new_x >= GRID_W or new_y < 0 or new_y >= GRID_H:
+        return True
 
+    # 自分の体にぶつかったらゲームオーバー
+    if (new_x, new_y) in snake:
+        return True
+
+def time_calculation():
+    global rest_time
+    now_time = int(time.time() - start_time)
+    rest_time = TIME_LIMIT - now_time
+    
 def update():
-    global dx, dy, last_move_time, game_over
+    global dx, dy, last_move_time, game_over,game_clear,score
+
+    # クリアしたら止める（Rキーでリスタート）
+    if game_clear:
+        if pyxel.btn(pyxel.KEY_R):
+            reset()
+        return
 
     # 方向転換（逆走は不可にしている）
-    if pyxel.btnp(pyxel.KEY_LEFT) and dx != 1:
-        dx, dy = -1, 0
-    if pyxel.btnp(pyxel.KEY_RIGHT) and dx != -1:
-        dx, dy = 1, 0
-    if pyxel.btnp(pyxel.KEY_UP) and dy != 1:
-        dx, dy = 0, -1
-    if pyxel.btnp(pyxel.KEY_DOWN) and dy != -1:
-        dx, dy = 0, 1
+    # 向きだけを変える。移動量はいつも1マス
+    if not game_over:
+        time_calculation()
+        if pyxel.btnp(pyxel.KEY_LEFT) and dx != 1:
+            dx, dy = -1, 0
+        elif pyxel.btnp(pyxel.KEY_RIGHT) and dx != -1:
+            dx, dy = 1, 0
+        elif pyxel.btnp(pyxel.KEY_UP) and dy != 1:
+            dx, dy = 0, -1
+        elif pyxel.btnp(pyxel.KEY_DOWN) and dy != -1:
+            dx, dy = 0, 1
+
+    # ダッシュ中は移動の間隔を短くする
+    if pyxel.btn(pyxel.KEY_SHIFT):
+        interval = 0.05  # ダッシュ：0.05秒毎に1マス進む
+    else:
+        interval = 0.1   # 通常：0.1秒毎に1マス進む
 
     now = time.time()
+    
 
-    # 0.2秒毎に1マス進む
-    if now - last_move_time < 0.2:
+    if now - last_move_time < interval:
         return
     
     last_move_time = now
@@ -62,14 +113,13 @@ def update():
     new_x = head_x + dx
     new_y = head_y + dy
 
-    # 壁にぶつかったらゲームオーバー
-    if new_x < 0 or new_x >= GRID_W or new_y < 0 or new_y >= GRID_H:
-        game_over = True
+    game_over=gameover(new_x,new_y)
+    if game_over:
+        if pyxel.btn(pyxel.KEY_R):
+            reset()
         return
-
-    # 自分の体にぶつかったらゲームオーバー
-    if (new_x, new_y) in snake:
-        game_over = True
+    if rest_time <= 0 and not game_over:
+        game_clear = True
         return
 
     # 頭を先頭に追加
@@ -78,6 +128,7 @@ def update():
     # エサを食べたかどうか
     if (new_x, new_y) == food:
         # 体を伸ばす
+        score += 10
         place_food()
     else:
         # 何も食べていないので、しっぽを削除して長さを保つ
@@ -96,6 +147,14 @@ def draw():
         color = 11 if i == 0 else 7  # 頭だけ色を変える
         pyxel.rect(x * CELL, y * CELL, CELL, CELL, color)
 
+    pyxel.text(0,0,f"score:{score}",7)
+    pyxel.text(0,10,f"time:{rest_time}",7)
+    if game_over:
+        pyxel.text(60,60,"game_over",8)
+        pyxel.text(47,70,"R key is restart",8)
+    if game_clear:
+        pyxel.text(60,60,"game_clear",10)
+        pyxel.text(47,70,"R key is restart",10)
 
 # ゲーム開始
 pyxel.init(W, H, title="Snake Sample")
