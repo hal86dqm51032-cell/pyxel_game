@@ -93,13 +93,13 @@ def update():
     # 向きだけを変える。移動量はいつも1マス
     if not game_over:
         time_calculation()
-        if pyxel.btnp(pyxel.KEY_LEFT) and dx != 1:
+        if (pyxel.btnp(pyxel.KEY_LEFT) or pyxel.btnp(pyxel.KEY_A)) and dx != 1:
             dx, dy = -1, 0
-        elif pyxel.btnp(pyxel.KEY_RIGHT) and dx != -1:
+        elif (pyxel.btnp(pyxel.KEY_RIGHT) or pyxel.btnp(pyxel.KEY_D)) and dx != -1:
             dx, dy = 1, 0
-        elif pyxel.btnp(pyxel.KEY_UP) and dy != 1:
+        elif (pyxel.btnp(pyxel.KEY_UP) or pyxel.btnp(pyxel.KEY_W)) and dy != 1:
             dx, dy = 0, -1
-        elif pyxel.btnp(pyxel.KEY_DOWN) and dy != -1:
+        elif (pyxel.btnp(pyxel.KEY_DOWN) or pyxel.btnp(pyxel.KEY_S)) and dy != -1:
             dx, dy = 0, 1
 
     # ダッシュ中は移動の間隔を短くする
