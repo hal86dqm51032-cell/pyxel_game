@@ -1,7 +1,7 @@
 import pyxel
 import time
 import random
-
+import math
 # 画面サイズ
 W = 160
 H = 120
@@ -34,6 +34,7 @@ last_move_time = time.time()
 start_time = time.time()
 TIME_LIMIT = 30
 rest_time = TIME_LIMIT
+TIME_BONUS = 1
 # ダッシュ
 DASH_MAX = 100
 dash_geuge = DASH_MAX
@@ -76,11 +77,11 @@ def gameover(new_x,new_y):
 
 def time_calculation():
     global rest_time
-    now_time = int(time.time() - start_time)
+    now_time = math.floor(time.time() - start_time)
     rest_time = TIME_LIMIT - now_time
     
 def update():
-    global dx, dy, last_move_time, game_over,game_clear,score,dash_geuge
+    global dx, dy, last_move_time, game_over,game_clear,score,dash_geuge,high_score,start_time
 
     # クリアしたら止める（Rキーでリスタート）
     if game_clear:
@@ -134,10 +135,12 @@ def update():
     if gameover(new_x,new_y):
         game_over = True
         ranking.append(score // 2)  # ゲームオーバーはスコア半分
+        high_score = max(ranking)   # ランキングの中で一番大きい値
         return
     if rest_time <= 0 and not game_over:
         game_clear = True
         ranking.append(score)
+        high_score = max(ranking)   # ランキングの中で一番大きい値
         return
 
     # 頭を先頭に追加
@@ -147,11 +150,11 @@ def update():
     if (new_x, new_y) == food:
         # 体を伸ばす
         score += 10
+        start_time += TIME_BONUS
         place_food()
     else:
         # 何も食べていないので、しっぽを削除して長さを保つ
         snake.pop()
-    print(ranking)
 
 def draw():
     pyxel.cls(0)
@@ -167,9 +170,10 @@ def draw():
 
     pyxel.text(0,0,f"score:{score}",7)
     pyxel.text(0,10,f"time:{rest_time}",7)
-    pyxel.text(0,20,f"dash_geauge:{dash_geuge}",7)
-    pyxel.rect(3,30,30,5,13)
-    pyxel.rect(3,30,30 * dash_geuge / DASH_MAX, 5,7)
+    pyxel.text(0,20,f"high_score:{high_score}",7)
+    pyxel.text(0,30,f"dash_geauge:{dash_geuge}",7)
+    pyxel.rect(3,40,30,5,13)
+    pyxel.rect(3,40,30 * dash_geuge / DASH_MAX, 5,7)
     if game_over:
         pyxel.text(60,60,"game_over",8)
         pyxel.text(47,70,"R key is restart",8)
