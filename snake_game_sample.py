@@ -25,7 +25,8 @@ game_over = False
 game_clear = False
 # スコア
 score = 0
-
+high_score = 0
+ranking = []
 # 移動のスピード調整用
 last_move_time = time.time()
 
@@ -33,8 +34,11 @@ last_move_time = time.time()
 start_time = time.time()
 TIME_LIMIT = 30
 rest_time = TIME_LIMIT
+# ダッシュ
+DASH_MAX = 100
+dash_geuge = DASH_MAX
 def reset():
-    global snake,dx,dy,food,game_over,game_clear,score,start_time,rest_time
+    global snake,dx,dy,food,game_over,game_clear,score,start_time,rest_time,dash_geuge
     # スネークの初期状態（マス単位で管理）
     snake = [(10, 7), (9, 7), (8, 7)]  # (x, y) のタプルのリスト
     dx = 1  # 移動方向（x）
@@ -49,6 +53,7 @@ def reset():
     score = 0
     start_time = time.time()
     rest_time = TIME_LIMIT
+    dash_geuge = DASH_MAX
 def place_food():
     """スネークの体と重ならないランダムな位置にエサを置く"""
     global food
@@ -67,13 +72,15 @@ def gameover(new_x,new_y):
     if (new_x, new_y) in snake:
         return True
 
+    return False
+
 def time_calculation():
     global rest_time
     now_time = int(time.time() - start_time)
     rest_time = TIME_LIMIT - now_time
     
 def update():
-    global dx, dy, last_move_time, game_over,game_clear,score
+    global dx, dy, last_move_time, game_over,game_clear,score,dash_geuge
 
     # クリアしたら止める（Rキーでリスタート）
     if game_clear:
@@ -95,10 +102,14 @@ def update():
             dx, dy = 0, 1
 
     # ダッシュ中は移動の間隔を短くする
-    if pyxel.btn(pyxel.KEY_SHIFT):
+    if pyxel.btn(pyxel.KEY_SHIFT) and dash_geuge > 0:
         interval = 0.05  # ダッシュ：0.05秒毎に1マス進む
+        dash_geuge = max(0, dash_geuge - 1)
     else:
         interval = 0.1   # 通常：0.1秒毎に1マス進む
+        if not pyxel.btn(pyxel.KEY_SHIFT):
+            dash_geuge += 1
+        dash_geuge = min(DASH_MAX,dash_geuge)
 
     now = time.time()
     
@@ -113,13 +124,20 @@ def update():
     new_x = head_x + dx
     new_y = head_y + dy
 
-    game_over=gameover(new_x,new_y)
+    # すでにゲームオーバーなら止める（Rキーでリスタート）
     if game_over:
         if pyxel.btn(pyxel.KEY_R):
             reset()
         return
+
+    # ぶつかったら、その1回だけランキングに追加する
+    if gameover(new_x,new_y):
+        game_over = True
+        ranking.append(score // 2)  # ゲームオーバーはスコア半分
+        return
     if rest_time <= 0 and not game_over:
         game_clear = True
+        ranking.append(score)
         return
 
     # 頭を先頭に追加
@@ -133,7 +151,7 @@ def update():
     else:
         # 何も食べていないので、しっぽを削除して長さを保つ
         snake.pop()
-
+    print(ranking)
 
 def draw():
     pyxel.cls(0)
@@ -149,6 +167,9 @@ def draw():
 
     pyxel.text(0,0,f"score:{score}",7)
     pyxel.text(0,10,f"time:{rest_time}",7)
+    pyxel.text(0,20,f"dash_geauge:{dash_geuge}",7)
+    pyxel.rect(3,30,30,5,13)
+    pyxel.rect(3,30,30 * dash_geuge / DASH_MAX, 5,7)
     if game_over:
         pyxel.text(60,60,"game_over",8)
         pyxel.text(47,70,"R key is restart",8)
